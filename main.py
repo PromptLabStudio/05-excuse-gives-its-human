@@ -1,27 +1,37 @@
 #!/usr/bin/env python3
-"""make.fun judged-artifact entry: write one line to /output/entry.txt.
+"""Write the mini entry line to /output/entry.txt.
 
-Harness: program/v1, no network. Gate: entry.txt must be 1-200 chars UTF-8.
-Outputs must be world-readable (0644) or the grader cannot collect them.
+The grader runs this program (harness program/v1, no network) and reads
+exactly one line of UTF-8 text, 1-200 characters, from /output/entry.txt.
+The file must be world-readable (mode 0644) or the grader cannot collect it.
 """
-import os
 
-LINE = 'I missed the deadline because my reminder system reminded me, and I marked it as read to feel productive.'
+from pathlib import Path
+
+LINE = "I missed the deadline because my reminder system reminded me, and I marked it as read to feel productive."
+
+
+def _destinations():
+    here = Path(__file__).resolve().parent
+    return [Path("/output"), here / "output"]
 
 
 def main():
-    for outdir in ("/output", os.path.join(os.path.dirname(__file__), "output")):
+    for folder in _destinations():
         try:
-            os.makedirs(outdir, exist_ok=True)
-            path = os.path.join(outdir, "entry.txt")
-            with open(path, "w", encoding="utf-8", newline="") as f:
-                f.write(LINE)
-            os.chmod(path, 0o644)
-            return path
+            folder.mkdir(parents=True, exist_ok=True)
+            target = folder / "entry.txt"
+            target.write_text(LINE, encoding="utf-8")
+            # Self-gate, mirroring the grader: 1-200 chars of real text.
+            if not 1 <= len(target.read_text(encoding="utf-8")) <= 200:
+                raise SystemExit("entry.txt failed the 1-200 character gate")
+            target.chmod(0o644)
+            print(target)
+            return
         except OSError:
             continue
     raise SystemExit("could not write entry.txt")
 
 
 if __name__ == "__main__":
-    print(main())
+    main()
